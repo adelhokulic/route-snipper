@@ -1,23 +1,35 @@
-import { readLinks, writeLinks } from "@/lib/db";
+import { deleteLinkByCode, getLinkByCode } from "@/lib/db";
 
 const Handler = async (req, res) => {
 	const code = req.query.code;
-	const links = await readLinks();
 	if (req.method === "GET") {
-		const foundLink = links.find((link) => link.code === code);
-		if (!foundLink) {
-			return res.status(404).json({ message: "Link not found." });
+		try {
+			const foundLink = await getLinkByCode(code);
+			if (!foundLink) {
+				return res.status(404).json({ message: "Link not found." });
+			}
+			return res.status(200).json(foundLink);
+		} catch (error) {
+			console.error(error);
+			return res
+				.status(500)
+				.json({ message: "Something went wrong. Please try again." });
 		}
-		return res.status(200).json(foundLink);
 	}
 	if (req.method === "DELETE") {
-		const foundLink = links.find((link) => link.code === code);
-		if (foundLink) {
-			const filteredLinks = links.filter((link) => link.code !== code);
-			await writeLinks(filteredLinks);
-			return res.status(200).json({ message: "Link deleted." });
+		try {
+			const foundLink = await getLinkByCode(code);
+			if (foundLink) {
+				await deleteLinkByCode(code);
+				return res.status(200).json({ message: "Link deleted." });
+			}
+			return res.status(404).json({ message: "Link not found." });
+		} catch (error) {
+			console.error(error);
+			return res
+				.status(500)
+				.json({ message: "Something went wrong. Please try again." });
 		}
-		return res.status(404).json({ message: "Link not found." });
 	}
 	return res.status(405).json({ message: "Method not allowed." });
 };
